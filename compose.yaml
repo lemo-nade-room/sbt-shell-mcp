@@ -1,0 +1,36 @@
+services:
+  dev:
+    image: "lemonaderoom/sbt-shell-mcp-dev:latest"
+    build:
+      context: .
+    tty: true
+    volumes:
+      - type: volume
+        source: home
+        target: /home/dev
+      - type: bind
+        source: .
+        target: /workspace
+      - type: bind
+        source: ${HOME}/.codex
+        target: /home/dev/.codex
+      - type: bind
+        source: ${HOME}/.gemini
+        target: /home/dev/.gemini
+      - type: bind
+        source: ${HOME}/.claude
+        target: /home/dev/.claude
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+      - type: bind
+        source: ${HOME}/.config/nvim
+        target: /home/dev/.config/nvim
+      - type: bind
+        source: ${HOME}/.gitconfig
+        target: /home/dev/.gitconfig
+    command:
+      - /bin/bash
+      - /workspace/entrypoint.sh
+volumes:
+  home:
