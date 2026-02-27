@@ -1,0 +1,129 @@
+/// Shared MCP contract types for API definitions authored in Pkl.
+///
+/// This module is intentionally MCP-first and uses MCP terminology.
+typealias TaskSupport = "forbidden" | "optional" | "required"
+
+class Implementation {
+  name: String
+  title: String? = null
+  summary: String? = null
+  description: String? = null
+  version: String
+  websiteUrl: String? = null
+}
+
+class JsonSchema {
+  `$schema`: String? = null
+  `$ref`: String? = null
+  type: String? = null
+  description: String? = null
+  `const`: String? = null
+  properties: Mapping<String, JsonSchema>? = null
+  required: Listing<String>? = null
+  items: JsonSchema? = null
+  enum: Listing<String>? = null
+  pattern: String? = null
+  minimum: Number? = null
+  maximum: Number? = null
+  additionalProperties: Boolean | JsonSchema? = null
+  defaultScalar: String | Int | Float | Boolean? = null
+  defaultStringList: Listing<String>? = null
+}
+
+class ListToolsMethod {
+  method: String = "tools/list"
+  summary: String = "Discover available tools."
+  paramsSchemaRef: String = "#/schemas/ListToolsParams"
+  resultSchemaRef: String = "#/schemas/ListToolsResult"
+  protocolErrorSchemaRef: String = "#/schemas/ProtocolError"
+  pagination: Boolean = true
+  notes: String? = null
+}
+
+class CallToolMethod {
+  method: String = "tools/call"
+  summary: String = "Invoke a tool."
+  paramsSchemaRef: String = "#/schemas/CallToolParams"
+  resultSchemaRef: String = "#/schemas/CallToolResult"
+  protocolErrorSchemaRef: String = "#/schemas/ProtocolError"
+  taskAugmentation: TaskSupport = "optional"
+  notes: String? = null
+}
+
+class ToolListChangedNotificationMethod {
+  method: String = "notifications/tools/list_changed"
+  summary: String = "Notify that tool inventory changed."
+  notes: String? = null
+}
+
+class ClientRequests {
+  listTools: ListToolsMethod = new {}
+  callTool: CallToolMethod = new {}
+}
+
+class ServerNotifications {
+  toolListChanged: ToolListChangedNotificationMethod = new {}
+}
+
+class Methods {
+  clientRequests: ClientRequests = new {}
+  serverNotifications: ServerNotifications = new {}
+}
+
+class ToolAnnotations {
+  title: String? = null
+  readOnlyHint: Boolean? = null
+  destructiveHint: Boolean? = null
+  idempotentHint: Boolean? = null
+  openWorldHint: Boolean? = null
+}
+
+class ToolExecution {
+  taskSupport: TaskSupport = "forbidden"
+}
+
+class Tool {
+  name: String
+  title: String? = null
+  description: String? = null
+  annotations: ToolAnnotations = new {}
+  execution: ToolExecution = new {}
+  inputSchema: JsonSchema
+  outputSchema: JsonSchema? = null
+}
+
+class ToolsCapability {
+  listChanged: Boolean = true
+}
+
+class TaskRequestsCapability {
+  `tools/call`: Boolean = true
+}
+
+class TasksCapability {
+  list: Boolean = false
+  cancel: Boolean = false
+  requests: TaskRequestsCapability = new {}
+}
+
+class ServerCapabilities {
+  tools: ToolsCapability = new {}
+  tasks: TasksCapability = new {}
+}
+
+class InitializeResult {
+  serverInfo: Implementation
+  protocolVersion: String = "2025-11-25"
+  capabilities: ServerCapabilities = new {}
+  instructions: String? = null
+}
+
+class McpServerDefinition {
+  format: String = "mcp-server-spec"
+  version: String = "0.1.0"
+  initializeResult: InitializeResult
+  jsonSchemaDialect: String = "https://json-schema.org/draft/2020-12/schema"
+  methods: Methods = new {}
+  schemas: Mapping<String, JsonSchema>
+  tools: Listing<Tool> = new {}
+}
