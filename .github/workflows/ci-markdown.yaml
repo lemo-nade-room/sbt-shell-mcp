@@ -1,0 +1,44 @@
+name: ci-markdown
+
+on:
+  push:
+    paths:
+      - "**/*.md"
+      - ".github/workflows/ci-markdown.yaml"
+  pull_request:
+    paths:
+      - "**/*.md"
+      - ".github/workflows/ci-markdown.yaml"
+
+jobs:
+  format:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: denoland/setup-deno@v2
+      - name: deno fmt check
+        run: git ls-files -z -- '*.md' | xargs -0 -r deno fmt --check
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: format
+    steps:
+      - uses: actions/checkout@v6
+      - uses: DavidAnson/markdownlint-cli2-action@v22
+        with:
+          globs: |
+            **/*.md
+            .agents/**/*.md
+
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: lint
+    steps:
+      - uses: actions/checkout@v6
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --verbose --no-progress './**/*.md' './.agents/**/*.md'
+          failIfEmpty: false
