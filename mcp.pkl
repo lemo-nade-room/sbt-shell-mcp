@@ -1,6 +1,8 @@
 /// Shared MCP contract types for API definitions authored in Pkl.
 ///
 /// This module is intentionally MCP-first and uses MCP terminology.
+typealias JsonPrimitive = String | Int | Float | Boolean
+typealias JsonType = "object" | "array" | "string" | "integer" | "number" | "boolean" | "null"
 typealias TaskSupport = "forbidden" | "optional" | "required"
 
 class Implementation {
@@ -15,27 +17,27 @@ class Implementation {
 class JsonSchema {
   `$schema`: String? = null
   `$ref`: String? = null
-  type: String? = null
+  type: JsonType? = null
   description: String? = null
-  `const`: String? = null
+  `const`: JsonPrimitive? = null
   properties: Mapping<String, JsonSchema>? = null
   required: Listing<String>? = null
   items: JsonSchema? = null
-  enum: Listing<String>? = null
+  enum: Listing<JsonPrimitive>? = null
   pattern: String? = null
   minimum: Number? = null
   maximum: Number? = null
   additionalProperties: Boolean | JsonSchema? = null
-  defaultScalar: String | Int | Float | Boolean? = null
+  defaultScalar: JsonPrimitive? = null
   defaultStringList: Listing<String>? = null
 }
 
 class ListToolsMethod {
   method: String = "tools/list"
   summary: String = "Discover available tools."
-  paramsSchemaRef: String = "#/schemas/ListToolsParams"
-  resultSchemaRef: String = "#/schemas/ListToolsResult"
-  protocolErrorSchemaRef: String = "#/schemas/ProtocolError"
+  paramsSchema: JsonSchema? = null
+  resultSchema: JsonSchema? = null
+  protocolErrorSchema: JsonSchema? = null
   pagination: Boolean = true
   notes: String? = null
 }
@@ -43,16 +45,16 @@ class ListToolsMethod {
 class CallToolMethod {
   method: String = "tools/call"
   summary: String = "Invoke a tool."
-  paramsSchemaRef: String = "#/schemas/CallToolParams"
-  resultSchemaRef: String = "#/schemas/CallToolResult"
-  protocolErrorSchemaRef: String = "#/schemas/ProtocolError"
+  paramsSchema: JsonSchema? = null
+  resultSchema: JsonSchema? = null
+  protocolErrorSchema: JsonSchema? = null
   taskAugmentation: TaskSupport = "optional"
   notes: String? = null
 }
 
 class ToolListChangedNotificationMethod {
   method: String = "notifications/tools/list_changed"
-  summary: String = "Notify that tool inventory changed."
+  summary: String = "Notify that the list of available tools changed."
   notes: String? = null
 }
 
@@ -93,11 +95,11 @@ class Tool {
 }
 
 class ToolsCapability {
-  listChanged: Boolean = true
+  listChanged: Boolean = false
 }
 
 class TaskRequestsCapability {
-  `tools/call`: Boolean = true
+  `tools/call`: Boolean = false
 }
 
 class TasksCapability {
@@ -124,6 +126,5 @@ class McpServerDefinition {
   initializeResult: InitializeResult
   jsonSchemaDialect: String = "https://json-schema.org/draft/2020-12/schema"
   methods: Methods = new {}
-  schemas: Mapping<String, JsonSchema>
   tools: Listing<Tool> = new {}
 }
