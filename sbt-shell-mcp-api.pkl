@@ -8,20 +8,11 @@ spec: mcp.McpServerDefinition = new {
     serverInfo = new mcp.Implementation {
       name = "tmux-sbt MCP Server Contract"
       title = "tmux-sbt MCP Server"
-      summary = "MCP-native contract for persistent sbt execution."
-      description = "Defines MCP methods and tool schemas for warm sbt command dispatch."
       version = "0.2.0"
     }
 
     capabilities = new mcp.ServerCapabilities {
       tools = new mcp.ToolsCapability { listChanged = true }
-      tasks = new mcp.TasksCapability {
-        list = false
-        cancel = false
-        requests = new mcp.TaskRequestsCapability {
-          `tools/call` = false
-        }
-      }
     }
   }
 
@@ -155,7 +146,6 @@ spec: mcp.McpServerDefinition = new {
         idempotentHint = true
         openWorldHint = false
       }
-      execution = new mcp.ToolExecution { taskSupport = "forbidden" }
       inputSchema = new mcp.JsonSchema {
         type = "object"
         description = "Ensure a tmux session exists and sbt is started once."
@@ -228,7 +218,6 @@ spec: mcp.McpServerDefinition = new {
         idempotentHint = true
         openWorldHint = false
       }
-      execution = new mcp.ToolExecution { taskSupport = "forbidden" }
       inputSchema = new mcp.JsonSchema {
         type = "object"
         properties = new Mapping<String, mcp.JsonSchema> {
@@ -291,7 +280,6 @@ spec: mcp.McpServerDefinition = new {
         idempotentHint = false
         openWorldHint = false
       }
-      execution = new mcp.ToolExecution { taskSupport = "forbidden" }
       inputSchema = new mcp.JsonSchema {
         type = "object"
         description = "Send a semicolon-separated sbt command batch into the warm runtime."
@@ -354,7 +342,6 @@ spec: mcp.McpServerDefinition = new {
         idempotentHint = true
         openWorldHint = false
       }
-      execution = new mcp.ToolExecution { taskSupport = "forbidden" }
       inputSchema = new mcp.JsonSchema {
         type = "object"
         properties = new Mapping<String, mcp.JsonSchema> {
@@ -397,7 +384,6 @@ spec: mcp.McpServerDefinition = new {
         idempotentHint = true
         openWorldHint = false
       }
-      execution = new mcp.ToolExecution { taskSupport = "forbidden" }
       inputSchema = new mcp.JsonSchema {
         type = "object"
         properties = new Mapping<String, mcp.JsonSchema> {
