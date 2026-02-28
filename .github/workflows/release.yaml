@@ -1,0 +1,114 @@
+name: release
+
+on:
+  push:
+    tags:
+      - '[0-9]*.[0-9]*.[0-9]*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build-${{ matrix.asset_name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            asset_name: sbt-shell-mcp-macos-arm64.tar.gz
+            static_swift_stdlib: false
+          - runner: macos-13
+            asset_name: sbt-shell-mcp-macos-x86_64.tar.gz
+            static_swift_stdlib: false
+          - runner: ubuntu-24.04-arm
+            asset_name: sbt-shell-mcp-linux-arm64.tar.gz
+            static_swift_stdlib: true
+          - runner: ubuntu-24.04
+            asset_name: sbt-shell-mcp-linux-x86_64.tar.gz
+            static_swift_stdlib: true
+
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate tag format
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "${GITHUB_REF_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag must match x.y.z. actual=${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
+
+      - name: Setup Swift
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: '6.2'
+
+      - name: Build release binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${{ matrix.static_swift_stdlib }}" == "true" ]]; then
+            swift build -c release --product sbt-shell-mcp --static-swift-stdlib
+          else
+            swift build -c release --product sbt-shell-mcp
+          fi
+
+      - name: Run tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift test
+
+      - name: Package artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp .build/release/sbt-shell-mcp dist/sbt-shell-mcp
+          tar -C dist -czf "${{ matrix.asset_name }}" sbt-shell-mcp
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset_name }}
+          path: ${{ matrix.asset_name }}
+
+  release:
+    name: publish-release
+    runs-on: ubuntu-24.04
+    needs: build
+    steps:
+      - name: Validate tag format
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "${GITHUB_REF_NAME}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Tag must match x.y.z. actual=${GITHUB_REF_NAME}" >&2
+            exit 1
+          fi
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum sbt-shell-mcp-*.tar.gz > SHA256SUMS
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            dist/sbt-shell-mcp-macos-arm64.tar.gz
+            dist/sbt-shell-mcp-macos-x86_64.tar.gz
+            dist/sbt-shell-mcp-linux-arm64.tar.gz
+            dist/sbt-shell-mcp-linux-x86_64.tar.gz
+            dist/SHA256SUMS

@@ -1,0 +1,72 @@
+name: ci-swift
+
+on:
+  push:
+    paths:
+      - 'Package.swift'
+      - 'Package.resolved'
+      - '.swift-format'
+      - 'sbt-shell-mcp-api.pkl'
+      - 'Formula/**'
+      - 'Sources/**'
+      - 'Tests/**'
+      - '.github/workflows/release.yaml'
+      - '.github/workflows/ci-swift.yaml'
+  pull_request:
+    paths:
+      - 'Package.swift'
+      - 'Package.resolved'
+      - '.swift-format'
+      - 'sbt-shell-mcp-api.pkl'
+      - 'Formula/**'
+      - 'Sources/**'
+      - 'Tests/**'
+      - '.github/workflows/release.yaml'
+      - '.github/workflows/ci-swift.yaml'
+
+jobs:
+  lint-build-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-24.04
+          - macos-14
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: '6.2'
+
+      - name: swift format lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          if swift format lint -r -s .; then
+            exit 0
+          fi
+          if command -v swift-format >/dev/null 2>&1; then
+            swift-format lint -r -s .
+            exit 0
+          fi
+          if [[ -x /home/dev/.local/share/swiftly/bin/swift ]]; then
+            /home/dev/.local/share/swiftly/bin/swift format lint -r -s .
+            exit 0
+          fi
+          echo "swift format lint is unavailable in this runner environment" >&2
+          exit 1
+
+      - name: swift build
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "${RUNNER_OS}" == "Linux" ]]; then
+            swift build -c release --product sbt-shell-mcp --static-swift-stdlib
+          else
+            swift build
+          fi
+
+      - name: swift test
+        run: swift test
